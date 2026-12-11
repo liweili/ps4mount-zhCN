@@ -1,4 +1,4 @@
-name: Build and release
+name: 构建与发布
 
 on:
   push:
@@ -83,12 +83,12 @@ jobs:
         run: |
           prev=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
           {
-            echo "## Changes"
+            echo "## 更新内容"
             echo
             if [ -n "$prev" ]; then
               git log --no-merges --reverse --format='- %s' "${prev}..${GITHUB_REF_NAME}" | grep -v '^- Version '
               echo
-              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
+              echo "**完整变更记录**: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
             else
               git log --no-merges --reverse --format='- %s' "${GITHUB_REF_NAME}" | grep -v '^- Version '
             fi
@@ -101,6 +101,6 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" ps4mount.elf ps4mount.elf.sha256 \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "PS4Mount ${GITHUB_REF_NAME#v}" \
+            --title "PS4Mount 中文版 ${GITHUB_REF_NAME#v}" \
             --notes-file notes.md \
             $(case "${GITHUB_REF_NAME}" in *-*) echo --prerelease;; esac)

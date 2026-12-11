@@ -272,22 +272,22 @@ static void test_sfo_check(void) {
     CHECK(sfo_check(&s, why, sizeof(why)) == 0);
     /* a real damaged update: line breaks in the unused add-on service IDs */
     sfo_set(&s, "SERVICE_ID_ADDCONT_ADD_4", "\r\n  ");
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "SERVICE_ID_ADDCONT_ADD_4 is malformed"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "SERVICE_ID_ADDCONT_ADD_4 格式错误"));
     good_sfo(&s);
     sfo_set(&s, "SERVICE_ID_ADDCONT_ADD_8", "UP9000-CUSA0047_00");
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "SERVICE_ID_ADDCONT_ADD_8 is malformed"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "SERVICE_ID_ADDCONT_ADD_8 格式错误"));
     good_sfo(&s);
     snprintf(s.items[1].sval, sizeof(s.items[1].sval), "UP9000-CUSA00810_00-LBP3GAME0000001\n");
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "CONTENT_ID is malformed"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "CONTENT_ID 格式错误"));
     good_sfo(&s);
     snprintf(s.items[0].sval, sizeof(s.items[0].sval), "CUSA0081");
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "TITLE_ID is malformed"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "TITLE_ID 格式错误"));
     good_sfo(&s);
     snprintf(s.items[2].sval, sizeof(s.items[2].sval), "1.28");
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "APP_VER is malformed"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "APP_VER 格式错误"));
     good_sfo(&s);
     s.items[0].key[0] = 'X'; /* no TITLE_ID */
-    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "TITLE_ID is missing"));
+    CHECK(sfo_check(&s, why, sizeof(why)) == -1 && !strcmp(why, "TITLE_ID 缺失"));
 }
 
 static void touch(const char *path) {

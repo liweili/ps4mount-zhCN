@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PS4Mount</title>
+<title>PS4Mount 中文版</title>
 <!-- Panel for the browser of older firmwares (no <dialog>): plain pages instead of dialogs,
      ES5 and XMLHttpRequest only, no CSS variables or grid. -->
 <style>
@@ -52,88 +52,88 @@ pre{white-space:pre-wrap;font-size:12px;background:#0b0d11;padding:12px;border-r
 <body>
 <header>
   <h1>PS4Mount <small id="ver"></small></h1>
-  <button id="nav-games">Games</button>
-  <button id="rescan" class="primary">Scan for games</button>
-  <button id="nav-settings">Settings</button>
-  <button id="nav-log">Log</button>
-  <button id="stop" class="danger">Stop (before rest mode)</button>
+  <button id="nav-games">游戏</button>
+  <button id="rescan" class="primary">扫描游戏</button>
+  <button id="nav-settings">设置</button>
+  <button id="nav-log">日志</button>
+  <button id="stop" class="danger">停止（待机前）</button>
   <div id="msg"></div>
 </header>
 
 <div class="view on" id="v-games">
   <div class="summary" id="summary"></div>
   <div id="grid"></div>
-  <p class="meta" id="empty" style="display:none">No PS4 games found. Put the .pkg files (game and update) in the root of a USB drive.</p>
+  <p class="meta" id="empty" style="display:none">未找到 PS4 游戏。请将 .pkg 文件（游戏和更新）放在 USB 驱动器根目录。</p>
 </div>
 
 <div class="view" id="v-settings">
-  <h2>Settings</h2>
+  <h2>设置</h2>
   <div class="box">
-    <h3>Adding games</h3>
-    <label>Folders to search for pkgs (one per line, relative to each drive)
+    <h3>添加游戏</h3>
+    <label>搜索 pkg 的文件夹（每行一个，路径相对于各驱动器）
       <textarea id="s-paths" spellcheck="false"></textarea>
-      <span class="hint">/ is the root of the drive. The ps4 folder is always searched, so it does not need to be listed.</span>
+      <span class="hint">/ 表示驱动器根目录。系统始终会搜索 ps4 文件夹，因此无需列出。</span>
     </label>
-    <label><input type="checkbox" id="s-batch"> Add new games in groups</label>
-    <label>Games per group <input type="number" id="s-size" inputmode="numeric" pattern="[0-9]*" min="1" max="50" style="width:6em"></label>
-    <label><input type="checkbox" id="s-dlc"> Install add-ons (DLC)</label>
-    <label><input type="checkbox" id="s-dlccopy"> Copy add-ons to internal storage</label>
+    <label><input type="checkbox" id="s-batch"> 分批添加新游戏</label>
+    <label>每批游戏数量 <input type="number" id="s-size" inputmode="numeric" pattern="[0-9]*" min="1" max="50" style="width:6em"></label>
+    <label><input type="checkbox" id="s-dlc"> 安装附加内容（DLC）</label>
+    <label><input type="checkbox" id="s-dlccopy"> 将附加内容复制到内置存储</label>
   </div>
   <div class="box">
-    <h3>Restore games to the original path</h3>
-    <span class="hint">Moves the pkgs of a game (game, update and all its add-ons) back to where they came from, with their
-      original names, and takes the game out of the library. No pkg is deleted. The open game is closed first.</span>
-    <label>Games removed from the library per group (1 to <span id="rmax">10</span>)
+    <h3>将游戏恢复到原始路径</h3>
+    <span class="hint">将游戏的 pkg 文件（游戏、更新及其所有附加内容）按原始文件名移回原来的位置，
+      并将游戏从游戏库中移除。不会删除任何 pkg 文件。正在运行的游戏会先关闭。</span>
+    <label>每批从游戏库移除的游戏数量（1 至 <span id="rmax">10</span>）
       <input type="number" id="s-rsize" inputmode="numeric" pattern="[0-9]*" min="1" max="10" style="width:6em">
     </label>
-    <button class="danger" id="s-restore">Move all games back</button>
-    <button id="s-pick">Restore selected games</button>
+    <button class="danger" id="s-restore">移回所有游戏</button>
+    <button id="s-pick">恢复所选游戏</button>
   </div>
-  <button id="s-cancel">Back</button><button class="primary" id="s-save">Save</button>
+  <button id="s-cancel">返回</button><button class="primary" id="s-save">保存</button>
 </div>
 
 <div class="view" id="v-pick">
-  <h2>Restore selected games</h2>
-  <p class="note">Each selected game is moved back with its update and all its add-ons (DLC). The open game is closed first.</p>
+  <h2>恢复所选游戏</h2>
+  <p class="note">每个所选游戏都会连同其更新及所有附加内容（DLC）一起移回。正在运行的游戏会先关闭。</p>
   <table>
-    <thead><tr><th class="c"><input type="checkbox" id="p-all"></th><th>Game</th><th>Moved back</th></tr></thead>
+    <thead><tr><th class="c"><input type="checkbox" id="p-all"></th><th>游戏</th><th>移回内容</th></tr></thead>
     <tbody id="p-rows"></tbody>
   </table>
   <p class="hint" id="p-info"></p>
-  <button id="p-cancel">Back</button><button class="danger" id="p-go" disabled>Move selected back</button>
+  <button id="p-cancel">返回</button><button class="danger" id="p-go" disabled>移回所选游戏</button>
 </div>
 
 <div class="view" id="v-upd">
-  <h2>Updates of <span id="u-name"></span></h2>
-  <p class="note">One update is used at a time. Changing it adds the game again with the chosen update.</p>
+  <h2><span id="u-name"></span> 的更新</h2>
+  <p class="note">每次只能使用一个更新。更改更新会使用所选更新重新添加游戏。</p>
   <table>
-    <thead><tr><th class="c"></th><th>Version</th><th>File</th></tr></thead>
+    <thead><tr><th class="c"></th><th>版本</th><th>文件</th></tr></thead>
     <tbody id="u-rows"></tbody>
   </table>
-  <button id="u-cancel">Back</button><button class="primary" id="u-go" disabled>Use this update</button>
+  <button id="u-cancel">返回</button><button class="primary" id="u-go" disabled>使用此更新</button>
 </div>
 
 <div class="view" id="v-dlc">
-  <h2>Add-ons of <span id="d-name"></span></h2>
-  <p class="note">A game can use at most <span id="d-limit">29</span> add-ons with content; unlock-only add-ons do not count. Changing them adds the game again.</p>
+  <h2><span id="d-name"></span> 的附加内容</h2>
+  <p class="note">每个游戏最多可使用 <span id="d-limit">29</span> 个带内容的附加内容；仅解锁类附加内容不计入上限。更改后会重新添加游戏。</p>
   <table>
-    <thead><tr><th class="c"><input type="checkbox" id="d-all"></th><th>Add-on</th><th>Type</th></tr></thead>
+    <thead><tr><th class="c"><input type="checkbox" id="d-all"></th><th>附加内容</th><th>类型</th></tr></thead>
     <tbody id="d-rows"></tbody>
   </table>
   <p class="hint" id="d-info"></p>
-  <button id="d-cancel">Back</button><button class="primary" id="d-go">Save</button>
+  <button id="d-cancel">返回</button><button class="primary" id="d-go">保存</button>
 </div>
 
 <div class="view" id="v-log">
-  <h2>Log</h2>
+  <h2>日志</h2>
   <pre id="log"></pre>
-  <button id="l-back">Back</button>
+  <button id="l-back">返回</button>
 </div>
 
 <script>
 var games = [], busy = {}, maxRestore = 10, msgTimer = 0;
-var labels = {ready: 'Ready', running: 'Running', removed: 'Not in library', internal: 'Installed on console', pending: 'Adding', addons: 'Installing add-ons', duplicate: 'Duplicate'};
-var chipLabels = {duplicate: 'Duplicates'};
+var labels = {ready: '就绪', running: '运行中', removed: '不在游戏库中', internal: '已安装在主机上', pending: '添加中', addons: '正在安装附加内容', duplicate: '重复'};
+var chipLabels = {duplicate: '重复项'};
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -166,15 +166,15 @@ function show(view) {
   window.scrollTo(0, 0);
 }
 function copyText(d) {
-  var t = { installed: 'Installed', installing: 'Installing', store: 'From the store', missing: 'Not installed', problem: 'Problem: ' + (d.reason || '') }[d.copy];
+  var t = { installed: '已安装', installing: '安装中', store: '来自商店', missing: '未安装', problem: '问题：' + (d.reason || '') }[d.copy];
   return t ? '<div class="meta">' + esc(t) + '</div>' : '';
 }
-function addons(g) { return g.dlc ? g.dlc + ' add-on' + (g.dlc > 1 ? 's' : '') : 'no add-ons'; }
+function addons(g) { return g.dlc ? g.dlc + ' 个附加内容' : '无附加内容'; }
 function addonsOf(g) {
   var total = g.dlc_total || g.dlc;
-  return (g.dlc === total ? g.dlc : g.dlc + ' of ' + total) + ' add-on' + (total > 1 ? 's' : '');
+  return (g.dlc === total ? g.dlc : g.dlc + '/' + total) + ' 个附加内容';
 }
-function movedBack(g) { return 'Game' + (g.has_patch ? ', update' : '') + (g.dlc ? ' and ' + addons(g) : ''); }
+function movedBack(g) { return '游戏' + (g.has_patch ? '、更新' : '') + (g.dlc ? '和' + addons(g) : ''); }
 
 var filter = '';
 function hasDlc(g) { return (g.dlc_total || g.dlc) > 0; }
@@ -188,36 +188,36 @@ function render() {
     if (hasDlc(g)) withDlc++;
     if (filter && (filter === 'dlc' ? !hasDlc(g) : g.state !== filter)) continue;
     act = '';
-    if (g.state === 'removed') act = '<button class="primary" data-a="mount" data-t="' + g.title_id + '">Add to library</button>';
-    else if (g.state === 'ready') act = '<button class="danger" data-a="unmount" data-t="' + g.title_id + '">Remove from library</button>';
-    else if (g.state === 'running') act = '<button disabled>Close the game to remove it</button>';
+    if (g.state === 'removed') act = '<button class="primary" data-a="mount" data-t="' + g.title_id + '">添加到游戏库</button>';
+    else if (g.state === 'ready') act = '<button class="danger" data-a="unmount" data-t="' + g.title_id + '">从游戏库移除</button>';
+    else if (g.state === 'running') act = '<button disabled>关闭游戏后才能移除</button>';
     if (g.state !== 'internal' && g.state !== 'duplicate') {
-      if (g.updates > 1) act += '<button data-a="updates" data-t="' + g.title_id + '"' + (g.state === 'running' ? ' disabled' : '') + '>Updates</button>';
-      if (g.dlc_total > 0) act += '<button data-a="dlcs" data-t="' + g.title_id + '"' + (g.state === 'running' ? ' disabled' : '') + '>Add-ons</button>';
+      if (g.updates > 1) act += '<button data-a="updates" data-t="' + g.title_id + '"' + (g.state === 'running' ? ' disabled' : '') + '>更新</button>';
+      if (g.dlc_total > 0) act += '<button data-a="dlcs" data-t="' + g.title_id + '"' + (g.state === 'running' ? ' disabled' : '') + '>附加内容</button>';
     }
-    if (g.state !== 'internal') act += '<button data-a="restore" data-t="' + g.title_id + '">Move pkgs back</button>';
-    if (busy[g.title_id]) act = '<button disabled>Please wait...</button>';
+    if (g.state !== 'internal') act += '<button data-a="restore" data-t="' + g.title_id + '">移回 pkg 文件</button>';
+    if (busy[g.title_id]) act = '<button disabled>请稍候…</button>';
     html += '<div class="card"><div class="art"><img src="/icon/' + g.title_id + '" alt="">' +
-      (g.state === 'ready' && !busy[g.title_id] ? '<button class="play" data-a="launch" data-t="' + g.title_id + '" title="Play">' +
+      (g.state === 'ready' && !busy[g.title_id] ? '<button class="play" data-a="launch" data-t="' + g.title_id + '" title="启动游戏">' +
         '<span class="tri" data-a="launch" data-t="' + g.title_id + '"></span></button>' : '') + '</div>' +
       '<div class="info"><span class="badge b-' + g.state + '">' + esc(labels[g.state] || g.state) + '</span>' +
       '<div class="name">' + esc(g.name) + '</div>' +
-      '<div class="meta">' + g.title_id + ' - v' + esc(g.version) + (g.has_patch ? ' (with update)' : '') +
+      '<div class="meta">' + g.title_id + ' - v' + esc(g.version) + (g.has_patch ? '（含更新）' : '') +
         ((g.dlc_total || g.dlc) ? ' - ' + addonsOf(g) : '') + ' - ' + gb(g.size) + '</div>' +
-      '<div class="meta">' + esc(g.source) + (g.mount ? ' - mounted ' + g.mount : '') + '</div>' +
+      '<div class="meta">' + esc(g.source) + (g.mount ? ' - 已挂载至 ' + g.mount : '') + '</div>' +
       (g.update_issue ? '<div class="warn">' + esc(g.update_issue) + '</div>' : '') + '</div>' +
       '<div class="actions">' + act + '</div></div>';
   }
   $('grid').innerHTML = html;
   $('empty').style.display = games.length ? 'none' : 'block';
-  var s = chip('', games.length + ' game(s)');
-  for (var k in counts) s += chip(k, (chipLabels[k] || labels[k] || k) + ': ' + counts[k]);
-  s += chip('dlc', 'With DLC: ' + withDlc);
+  var s = chip('', games.length + ' 个游戏');
+  for (var k in counts) s += chip(k, (chipLabels[k] || labels[k] || k) + '：' + counts[k]);
+  s += chip('dlc', '含 DLC：' + withDlc);
   $('summary').innerHTML = s;
 }
 function load() {
   api('/api/games', 'GET', null, function (err, j) {
-    if (err) { say('Could not read the list: ' + err); return; }
+    if (err) { say('无法读取列表：' + err); return; }
     games = j.games.sort(byName);
     $('ver').innerHTML = esc(j.version);
     render();
@@ -238,25 +238,24 @@ $('grid').onclick = function (e) {
   if (a === 'launch') { launch(tid, 0); return; }
   if (a === 'updates') { openUpdates(tid); return; }
   if (a === 'dlcs') { openDlcs(tid); return; }
-  if (a === 'unmount' && !confirm('Remove ' + tid + ' from the library? The pkg stays on the USB drive.')) return;
-  if (a === 'restore' && !confirm('Move the pkgs of ' + tid + ' (game, update and all its add-ons) back to where they came from, ' +
-      'with their original names?\n\nThe open game is closed first. The game is added again from that ' +
-      'folder on the next scan. No pkg is deleted.')) return;
+  if (a === 'unmount' && !confirm('确定要将 ' + tid + ' 从游戏库中移除吗？pkg 文件仍保留在 USB 驱动器上。')) return;
+  if (a === 'restore' && !confirm('要将 ' + tid + ' 的 pkg 文件（游戏、更新及其所有附加内容）按原始文件名' +
+      '移回原来的位置吗？\n\n正在运行的游戏会先关闭。下次扫描时会从该文件夹重新添加游戏。不会删除任何 pkg 文件。')) return;
   busy[tid] = 1;
   render();
   api('/api/' + a + '?title_id=' + tid, 'POST', null, function (err, j) {
-    say(err ? 'Error: ' + err : j.message);
+    say(err ? '错误：' + err : j.message);
     delete busy[tid];
     load();
   });
 };
 $('nav-games').onclick = function () { show('v-games'); load(); };
 $('rescan').onclick = function () {
-  api('/api/rescan', 'POST', null, function (err, j) { say(err ? 'Error: ' + err : j.message); setTimeout(load, 3000); });
+  api('/api/rescan', 'POST', null, function (err, j) { say(err ? '错误：' + err : j.message); setTimeout(load, 3000); });
 };
 $('nav-log').onclick = function () {
   api('/api/log', 'GET', null, function (err, j) {
-    if (err) { say('Could not read the log: ' + err); return; }
+    if (err) { say('无法读取日志：' + err); return; }
     $('log').innerHTML = esc(j.log);
     show('v-log');
   });
@@ -264,10 +263,10 @@ $('nav-log').onclick = function () {
 $('l-back').onclick = function () { show('v-games'); };
 $('stop').onclick = function () {
   api('/api/stop/check', 'GET', null, function (err, j) {
-    if (err) { alert('Error: ' + err); return; }
-    if (j.open) { alert('Close ' + j.open + ' before stopping PS4Mount.'); return; }
-    if (!confirm('Stop PS4Mount? The games are unmounted and stay unavailable until it is loaded again.\n\n' +
-        'Stop it before putting the console in rest mode.')) return;
+    if (err) { alert('错误：' + err); return; }
+    if (j.open) { alert('停止 PS4Mount 前请先关闭 ' + j.open + '。'); return; }
+    if (!confirm('停止 PS4Mount 吗？游戏将被卸载，并在再次加载 PS4Mount 前保持不可用。\n\n' +
+        '请在主机进入待机模式前停止 PS4Mount。')) return;
     api('/api/stop', 'POST', null, function (err2, j2) { if (err2) alert(err2); else say(j2.message); });
   });
 };
@@ -275,7 +274,7 @@ $('stop').onclick = function () {
 /* --- settings --- */
 $('nav-settings').onclick = function () {
   api('/api/config', 'GET', null, function (err, c) {
-    if (err) { say('Could not read the settings: ' + err); return; }
+    if (err) { say('无法读取设置：' + err); return; }
     $('s-paths').value = c.paths.join('\n');
     $('s-batch').checked = c.batch;
     $('s-size').value = c.batch_size;
@@ -313,26 +312,26 @@ onlyDigits($('s-rsize'), function () { return maxRestore; });
 /* Games per group when moving back: digits only, 1 to maxRestore. */
 function restoreSize() {
   var v = $('s-rsize').value;
-  if (!/^[0-9]+$/.test(v) || +v < 1 || +v > maxRestore) { say('Games per group must be a number from 1 to ' + maxRestore); return 0; }
+  if (!/^[0-9]+$/.test(v) || +v < 1 || +v > maxRestore) { say('每批游戏数量必须为 1 至 ' + maxRestore + ' 之间的数字'); return 0; }
   return +v;
 }
 $('s-save').onclick = function () {
   if (!restoreSize()) return;
   var size = $('s-size').value;
-  if (!/^[0-9]+$/.test(size) || +size < 1 || +size > 50) { say('Games per group must be a number from 1 to 50'); return; }
+  if (!/^[0-9]+$/.test(size) || +size < 1 || +size > 50) { say('每批游戏数量必须为 1 至 50 之间的数字'); return; }
   var body = 'batch=' + ($('s-batch').checked ? 1 : 0) + '&batch_size=' + encodeURIComponent($('s-size').value) +
     '&dlc=' + ($('s-dlc').checked ? 1 : 0) + '&dlc_copy=' + ($('s-dlccopy').checked ? 1 : 0) + '&restore_batch=' + $('s-rsize').value + '&paths=' + encodeURIComponent($('s-paths').value);
   api('/api/config', 'POST', body, function (err, j) {
-    say(err ? (j && j.error ? j.error : 'Error: ' + err) : j.message);
+    say(err ? (j && j.error ? j.error : '错误：' + err) : j.message);
     if (!err) show('v-games');
   });
 };
 /* Saves the group size, then starts moving back (body: selected games, or '' for all). */
 function startRestore(size, body) {
   api('/api/config', 'POST', 'restore_batch=' + size, function (err) {
-    if (err) { say('Error: ' + err); return; }
+    if (err) { say('错误：' + err); return; }
     api('/api/restore', 'POST', body, function (err2, j) {
-      say(err2 ? 'Error: ' + err2 : j.message);
+      say(err2 ? '错误：' + err2 : j.message);
       if (!err2) { show('v-games'); setTimeout(load, 3000); }
     });
   });
@@ -340,9 +339,9 @@ function startRestore(size, body) {
 $('s-restore').onclick = function () {
   var size = restoreSize();
   if (!size) return;
-  if (!confirm('WARNING: this moves the pkgs of ALL ' + games.length + ' games (game, update and all add-ons) back to where ' +
-      'they came from, with their original names.\n\nThe open game is closed now, without saving. All PS4Mount games leave ' +
-      'the library, ' + size + ' at a time, and are added again from those folders on the next scan. No pkg is deleted.\n\nContinue?')) return;
+  if (!confirm('警告：此操作会将全部 ' + games.length + ' 个游戏的 pkg 文件（游戏、更新及所有附加内容）按原始文件名' +
+      '移回原来的位置。\n\n正在运行的游戏将立即关闭且不保存。所有 PS4Mount 游戏都将按每批 ' + size + ' 个的方式' +
+      '从游戏库中移除，并在下次扫描时从这些文件夹重新添加。不会删除任何 pkg 文件。\n\n是否继续？')) return;
   startRestore(size, '');
 };
 
@@ -353,7 +352,7 @@ function pickUpdate() {
   for (var i = 0; i < b.length; i++) n += b[i].checked ? 1 : 0;
   $('p-all').checked = n > 0 && n === b.length;
   $('p-go').disabled = !n;
-  $('p-info').innerHTML = n ? n + ' game(s) selected' + (size && n > size ? ', removed from the library ' + size + ' at a time' : '') : 'No games selected';
+  $('p-info').innerHTML = n ? '已选择 ' + n + ' 个游戏' + (size && n > size ? '，每批从游戏库移除 ' + size + ' 个' : '') : '未选择游戏';
 }
 $('s-pick').onclick = function () {
   if (!restoreSize()) return;
@@ -365,7 +364,7 @@ $('s-pick').onclick = function () {
       '<td>' + esc(g.name) + '<div class="meta">' + g.title_id + ' - ' + esc(g.source) + '</div></td>' +
       '<td>' + esc(movedBack(g)) + '</td></tr>';
   }
-  $('p-rows').innerHTML = rows || '<tr><td colspan="3">No PS4Mount games on the connected drives</td></tr>';
+  $('p-rows').innerHTML = rows || '<tr><td colspan="3">已连接的驱动器上没有 PS4Mount 游戏</td></tr>';
   var b = boxes();
   for (var k = 0; k < b.length; k++) b[k].onclick = pickUpdate;
   pickUpdate();
@@ -382,9 +381,9 @@ $('p-go').onclick = function () {
   if (!size) return;
   for (var i = 0; i < b.length; i++) if (b[i].checked) tids.push(b[i].value);
   if (!tids.length) return;
-  if (!confirm('Move the pkgs of ' + tids.length + ' game(s), each with its update and all its add-ons, back to where they ' +
-      'came from?\n\nThe open game is closed now, without saving. The games leave the library' +
-      (tids.length > size ? ', ' + size + ' at a time' : '') + ' and are added again from those folders on the next scan. No pkg is deleted.')) return;
+  if (!confirm('要将 ' + tids.length + ' 个游戏的 pkg 文件（每个游戏均包括其更新和所有附加内容）' +
+      '移回原来的位置吗？\n\n正在运行的游戏将立即关闭且不保存。游戏将从游戏库中移除' +
+      (tids.length > size ? '，每批 ' + size + ' 个' : '') + '，并在下次扫描时从这些文件夹重新添加。不会删除任何 pkg 文件。')) return;
   startRestore(size, 'title_ids=' + tids.join(','));
 };
 
@@ -396,11 +395,11 @@ function launch(tid, force) {
   api('/api/launch?title_id=' + tid + (force ? '&force=1' : ''), 'POST', null, function (err, j) {
     delete busy[tid];
     if (!err && j.confirm) {
-      if (confirm(j.open + ' is open. It will be closed without saving, then ' + gameName(tid) + ' starts.\n\nContinue?')) launch(tid, 1);
+      if (confirm(j.open + ' 正在运行。它将在不保存的情况下关闭，然后启动 ' + gameName(tid) + '。\n\n是否继续？')) launch(tid, 1);
       else load();
       return;
     }
-    say(err ? 'Error: ' + err : j.message);
+    say(err ? '错误：' + err : j.message);
     load();
   });
 }
@@ -409,14 +408,14 @@ function launch(tid, force) {
 var cur = null;
 function openUpdates(tid) {
   api('/api/game?title_id=' + tid, 'GET', null, function (err, g) {
-    if (err) { say('Error: ' + err); return; }
+    if (err) { say('错误：' + err); return; }
     cur = g;
     $('u-name').innerHTML = esc(g.name);
     var rows = '', u;
     for (var i = 0; i < g.updates.length; i++) {
       u = g.updates[i];
       rows += '<tr><td class="c"><input type="radio" name="upd" value="' + i + '"' + (u.active ? ' checked' : '') + '></td>' +
-        '<td>v' + esc(u.version) + (u.active ? ' <span class="meta">(in use)</span>' : '') + '</td>' +
+        '<td>v' + esc(u.version) + (u.active ? ' <span class="meta">（使用中）</span>' : '') + '</td>' +
         '<td>' + esc(u.name) + '<div class="meta">' + esc(u.file) + '</div></td></tr>';
     }
     $('u-rows').innerHTML = rows;
@@ -437,7 +436,7 @@ $('u-go').onclick = function () {
   var u = updChosen();
   if (!u) return;
   api('/api/update?title_id=' + cur.title_id, 'POST', 'file=' + encodeURIComponent(u.file), function (err, j) {
-    say(err ? 'Error: ' + err : j.message);
+    say(err ? '错误：' + err : j.message);
     if (!err) { show('v-games'); setTimeout(load, 3000); }
   });
 };
@@ -453,11 +452,11 @@ function dlcUpdate() {
   }
   for (i = 0; i < b.length; i++) b[i].disabled = hasData(b[i]) && !b[i].checked && nd >= limit;
   $('d-all').checked = n > 0 && n === b.length - data + Math.min(data, limit);
-  $('d-info').innerHTML = n + ' of ' + b.length + ' on, ' + nd + ' of ' + limit + ' with content' + (nd >= limit ? ' (limit reached)' : '');
+  $('d-info').innerHTML = '已启用 ' + n + '/' + b.length + ' 个，含内容 ' + nd + '/' + limit + ' 个' + (nd >= limit ? '（已达上限）' : '');
 }
 function openDlcs(tid) {
   api('/api/game?title_id=' + tid, 'GET', null, function (err, g) {
-    if (err) { say('Error: ' + err); return; }
+    if (err) { say('错误：' + err); return; }
     cur = g;
     $('d-name').innerHTML = esc(g.name);
     $('d-limit').innerHTML = g.dlc_limit;
@@ -466,7 +465,7 @@ function openDlcs(tid) {
       d = g.dlcs[i];
       rows += '<tr><td class="c"><input type="checkbox" value="' + esc(d.content_id) + '"' + (d.data ? ' data-d="1"' : '') + (d.on ? ' checked' : '') + '></td>' +
         '<td>' + esc(d.name) + '<div class="meta">' + esc(d.content_id) + '</div></td>' +
-        '<td>' + (d.data ? 'Content' : 'Unlock') + copyText(d) + '</td></tr>';
+        '<td>' + (d.data ? '内容' : '解锁') + copyText(d) + '</td></tr>';
     }
     $('d-rows').innerHTML = rows;
     var b = dlcBoxes();
@@ -488,7 +487,7 @@ $('d-go').onclick = function () {
   var b = dlcBoxes(), on = [];
   for (var i = 0; i < b.length; i++) if (b[i].checked) on.push(b[i].value);
   api('/api/dlc?title_id=' + cur.title_id, 'POST', 'on=' + encodeURIComponent(on.join(',')), function (err, j) {
-    say(err ? 'Error: ' + err : j.message);
+    say(err ? '错误：' + err : j.message);
     if (!err) { show('v-games'); setTimeout(load, 3000); }
   });
 };

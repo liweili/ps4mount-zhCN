@@ -209,7 +209,7 @@ int sfo_check(const sfo_t *sfo, char *why, size_t n) {
         if (!it && k_fields[i].optional)
             continue;
         if (!it || it->is_int || !id_like(it->sval, k_fields[i].pat)) {
-            snprintf(why, n, "%s is %s", k_fields[i].key, it ? "malformed" : "missing");
+            snprintf(why, n, "%s%s", k_fields[i].key, it ? " 格式错误" : " 缺失");
             return -1;
         }
     }
@@ -219,7 +219,7 @@ int sfo_check(const sfo_t *sfo, char *why, size_t n) {
         if (strncmp(it->key, "SERVICE_ID_ADDCONT_ADD_", 23))
             continue;
         if (it->is_int || (it->sval[0] && !id_like(it->sval, "AA9999-AAAA99999_00"))) {
-            snprintf(why, n, "%s is malformed", it->key);
+            snprintf(why, n, "%s 格式错误", it->key);
             return -1;
         }
     }

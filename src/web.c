@@ -212,18 +212,18 @@ static void web_request(int fd, char *req, size_t size) {
         if (strlen(path + 6) == 9 && !title_at(path + 6, tid) && !app_icon(tid, &b))
             reply(fd, "200 OK", "image/png", b.data, b.len);
         else
-            reply(fd, "404 Not Found", "text/plain", "no icon\n", 8);
+            reply(fd, "404 Not Found", "text/plain; charset=utf-8", "无图标\n", 10);
         buf_free(&b);
     } else if (post && !strncmp(path, "/api/mount", 10)) {
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else {
             int rc = app_add(tid, msg, sizeof(msg));
             json_msg(fd, !rc, msg);
         }
     } else if (post && !strncmp(path, "/api/unmount", 12)) {
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else {
             int rc = app_remove(tid, msg, sizeof(msg));
             json_msg(fd, !rc, msg);
@@ -231,7 +231,7 @@ static void web_request(int fd, char *req, size_t size) {
     } else if (!post && !strncmp(path, "/api/game?", 10)) {
         buf_t b = {0};
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else if (app_game_json(tid, &b, msg, sizeof(msg)))
             json_msg(fd, 0, msg);
         else
@@ -240,9 +240,9 @@ static void web_request(int fd, char *req, size_t size) {
     } else if (post && !strncmp(path, "/api/update?", 12)) {
         char file[128];
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else if (form_value(body, "file", file, sizeof(file)))
-            json_msg(fd, 0, "invalid update file");
+            json_msg(fd, 0, "无效的更新文件");
         else {
             int rc = app_choose_update(tid, file, msg, sizeof(msg));
             json_msg(fd, !rc, msg);
@@ -251,9 +251,9 @@ static void web_request(int fd, char *req, size_t size) {
         size_t cap = strlen(body) + 1; /* the decoded list is never longer than the body */
         char *on = malloc(cap);
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else if (!on || form_value(body, "on", on, cap))
-            json_msg(fd, 0, "invalid add-on list");
+            json_msg(fd, 0, "无效的附加内容列表");
         else {
             int rc = app_choose_dlc(tid, on, msg, sizeof(msg));
             json_msg(fd, !rc, msg);
@@ -261,7 +261,7 @@ static void web_request(int fd, char *req, size_t size) {
         free(on);
     } else if (post && !strncmp(path, "/api/launch?", 12)) {
         if (title_param(path, tid))
-            json_msg(fd, 0, "invalid title_id");
+            json_msg(fd, 0, "无效的 title_id");
         else {
             int rc = app_launch(tid, strstr(path, "&force=1") != NULL, msg, sizeof(msg));
             if (rc == 1) {
@@ -282,13 +282,13 @@ static void web_request(int fd, char *req, size_t size) {
         }
     } else if (post && !strcmp(path, "/api/rescan")) {
         app_rescan();
-        json_msg(fd, 1, "Scanning USB drives for games");
+        json_msg(fd, 1, "正在扫描 USB 驱动器中的游戏");
     } else if (post && !strncmp(path, "/api/restore", 12) && (path[12] == 0 || path[12] == '?')) {
         /* ?title_id=<one game>, body title_ids=<games, comma separated>, or neither for all */
         int rc;
         const char *list = strstr(body, "title_ids=");
         if (strstr(path, "title_id="))
-            rc = title_param(path, tid) ? (snprintf(msg, sizeof(msg), "invalid title_id"), -1)
+            rc = title_param(path, tid) ? (snprintf(msg, sizeof(msg), "无效的 title_id"), -1)
                                         : app_restore(tid, msg, sizeof(msg));
         else if (list) {
             char tids[4096];
@@ -328,7 +328,7 @@ static void web_request(int fd, char *req, size_t size) {
         int rc = app_stop(msg, sizeof(msg));
         json_msg(fd, !rc, msg);
     } else {
-        reply(fd, "404 Not Found", "text/plain", "not found\n", 10);
+        reply(fd, "404 Not Found", "text/plain; charset=utf-8", "未找到\n", 10);
     }
     close(fd);
 }

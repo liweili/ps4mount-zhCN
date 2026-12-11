@@ -51,7 +51,7 @@
 #include "web.h"
 #include "icon_data.h"
 
-#define VERSION "PS4Mount 0.8.0"
+#define VERSION "PS4Mount 0.8.0-zhCN.1"
 #define LOCK_PORT 9032
 #define SCAN_SECONDS 10
 #define STATE_DIR "/data/ps4mount"
@@ -523,7 +523,7 @@ static int src_open(title_src_t *t, const char *root, const char *tid) {
         printf("[scan] %s: not added, its param.sfo is damaged (%s)\n", t->app_path, why);
         if (first_time(t->app_path)) {
             const sfo_item_t *title = sfo_get(&t->app_sfo, "TITLE");
-            notify("%s: not added, the game package is damaged (%s)", title ? title->sval : tid, why);
+            notify("%s：未添加，游戏 PKG 已损坏（%s）", title ? title->sval : tid, why);
         }
         pkg_close(&t->app);
         return -1;
@@ -531,7 +531,7 @@ static int src_open(title_src_t *t, const char *root, const char *tid) {
     if (exists(t->patch_path)) {
         const sfo_item_t *gv = sfo_get(&t->app_sfo, "VERSION");
         if (pkg_open(&t->patch, t->patch_path) || read_sfo(&t->patch, &t->patch_sfo)) {
-            snprintf(t->update_issue, sizeof(t->update_issue), "Update ignored: patch.pkg could not be read");
+            snprintf(t->update_issue, sizeof(t->update_issue), "已忽略更新：无法读取 patch.pkg");
             if (t->patch.fd > 0)
                 pkg_close(&t->patch);
         } else {
@@ -541,12 +541,12 @@ static int src_open(title_src_t *t, const char *root, const char *tid) {
             const char *gver = gv ? gv->sval : "?", *uver = uv ? uv->sval : "?";
             if (strcmp(t->patch.title_id, tid)) {
                 snprintf(t->update_issue, sizeof(t->update_issue),
-                         "Update ignored: it is for %s version %s, the game is %s version %s", t->patch.title_id, uver,
+                         "已忽略更新：该更新适用于 %s 版本 %s，当前游戏为 %s 版本 %s", t->patch.title_id, uver,
                          tid, gver);
                 pkg_close(&t->patch);
             } else if (sfo_check(&t->patch_sfo, why, sizeof(why))) {
                 snprintf(t->update_issue, sizeof(t->update_issue),
-                         "Update ignored: the update package is damaged (%s)", why);
+                         "已忽略更新：更新 PKG 已损坏（%s）", why);
                 pkg_close(&t->patch);
             } else {
                 t->has_patch = 1;
@@ -554,7 +554,7 @@ static int src_open(title_src_t *t, const char *root, const char *tid) {
         }
         if (t->update_issue[0] && first_time(t->patch_path)) {
             const sfo_item_t *title = sfo_get(&t->app_sfo, "TITLE");
-            notify("%s: %s", title ? title->sval : tid, t->update_issue);
+            notify("%s：%s", title ? title->sval : tid, t->update_issue);
         }
     }
     const sfo_t *eff = t->has_patch ? &t->patch_sfo : &t->app_sfo;
@@ -907,14 +907,14 @@ static int ac_queue(const dlc_src_t *a, const char *game_tid, char *why, size_t 
         return 1;
     }
     if (statfs("/user", &sf)) {
-        snprintf(why, cap, "free space unknown (%s)", strerror(errno));
+        snprintf(why, cap, "无法确定可用空间（%s）", strerror(errno));
         return -1;
     }
     uint64_t queued = 0;
     for (int i = 0; i < g_acn; i++)
         queued += g_acj[i].size;
     if (!accopy_space_ok((uint64_t)sf.f_bavail * sf.f_bsize, queued + a->pkg.pkg_size)) {
-        snprintf(why, cap, "not enough free space");
+        snprintf(why, cap, "可用空间不足");
         return -1;
     }
     ac_job_t *j = &g_acj[g_acn];
@@ -930,7 +930,7 @@ static int ac_queue(const dlc_src_t *a, const char *game_tid, char *why, size_t 
     char mark[PATH_MAX + 32];
     snprintf(mark, sizeof(mark), "%s\ngame=%s\n", a->path, game_tid);
     if (accopy_mark(STATE_DIR, j->cid, mark) || write_file(pend, "", 0, 0666)) {
-        snprintf(why, cap, "state files not written");
+        snprintf(why, cap, "无法写入状态文件");
         return -1;
     }
     g_acn++;
@@ -1141,18 +1141,18 @@ static int ac_files_written(ac_job_t *j, time_t now, char *why, size_t cap) {
            ok ? "present" : "missing");
     if (ok)
         return 1;
-    snprintf(why, cap, "install did not finish");
+    snprintf(why, cap, "安装未完成");
     return -1;
 }
 
 static int ac_job_step(ac_job_t *j, int head, int next_started, time_t now, char *why, size_t cap) {
     char p[PATH_MAX];
     if (j->called && j->rc) {
-        snprintf(why, cap, "install call 0x%08x", j->rc);
+        snprintf(why, cap, "安装调用返回 0x%08x", j->rc);
         return -1;
     }
     if (!exists(j->pkg_path)) {
-        snprintf(why, cap, "drive disconnected");
+        snprintf(why, cap, "USB 驱动器已断开");
         return -1;
     }
     if (!j->data) {
@@ -1160,7 +1160,7 @@ static int ac_job_step(ac_job_t *j, int head, int next_started, time_t now, char
         if (j->called)
             return 1;
         if (acwait_step(&j->wait, 0, 1, now) == ACW_TIMEOUT) {
-            snprintf(why, cap, "install call never returned");
+            snprintf(why, cap, "安装调用未返回");
             return -1;
         }
         return 0;
@@ -1184,13 +1184,13 @@ static int ac_job_step(ac_job_t *j, int head, int next_started, time_t now, char
     if (next_started)
         return ac_files_written(j, now, why, cap); /* the system moved on: its end line was missed */
     if (r == ACW_TIMEOUT) {
-        snprintf(why, cap, "copy timed out");
+        snprintf(why, cap, "复制超时");
         return -1;
     }
     if (cur >= j->size - j->size / 64 && cur && !j->copy_end && j->wait.last == cur && now == j->wait.grew)
         j->no_progress |= now - j->wait.start < 2 * AC_POLL_SECONDS + 1;
     if (r == ACW_STALL && !j->no_progress) {
-        snprintf(why, cap, "copy stopped");
+        snprintf(why, cap, "复制已停止");
         return -1;
     }
     return 0;
@@ -1233,7 +1233,7 @@ static void ac_poll(void) {
             /* .accopy and .acpend stay: ac_reconcile removes the partial copy */
             int n = acfail_add(STATE_DIR, j->cid, why);
             printf("[accopy] %s: failed (%s), %d of %d\n", j->cid, why, n, ACFAIL_MAX);
-            notify("%s: add-on %s not installed (%s)", j->game, j->name, why);
+            notify("%s：附加内容 %s 安装失败（%s）", j->game, j->name, why);
             g_ac_bad++;
         }
     }
@@ -1241,7 +1241,7 @@ static void ac_poll(void) {
         return;
     printf("[accopy] batch done in %ld s, %d installed, %d failed\n", (long)(now - g_ac_since), g_ac_ok, g_ac_bad);
     if (g_ac_ok)
-        notify("%d add-on%s installed", g_ac_ok, g_ac_ok > 1 ? "s" : "");
+        notify("已安装 %d 个附加内容", g_ac_ok);
     /* a game is ready to play once all of its add-ons in the batch are in */
     for (int i = 0; i < g_acn; i++) {
         int first = 1, all = 1;
@@ -1253,7 +1253,7 @@ static void ac_poll(void) {
         for (int k = 0; k < g_ac_nleft; k++)
             all &= strcmp(g_ac_left[k], g_acj[i].game) != 0;
         if (first && all)
-            notify("%s ready to play", g_acj[i].title[0] ? g_acj[i].title : g_acj[i].game);
+            notify("%s 已准备就绪，可以游玩", g_acj[i].title[0] ? g_acj[i].title : g_acj[i].game);
     }
     g_ac_gen++; /* a call that has not returned yet is ignored */
     g_acn = 0;
@@ -1633,7 +1633,7 @@ static void ac_reconcile(title_src_t *t) {
             } else {
                 int n = acfail_add(STATE_DIR, cid, why);
                 printf("[accopy] %s: not started (%s), %d of %d\n", cid, why, n, ACFAIL_MAX);
-                notify("%s: add-on %s not installed (%s)", tid, cid + 20, why);
+                notify("%s：附加内容 %s 安装失败（%s）", tid, cid + 20, why);
             }
             break;
         case AC_UNINSTALL:
@@ -2334,7 +2334,7 @@ static void scan_root(const char *root, int fresh, int reconnected) {
         return;
     }
     if (fresh)
-        notify("Scanning %s for PS4 games...", label);
+        notify("正在扫描 %s 中的 PS4 游戏……", label);
     if (reconnected)
         clear_removed_dlc();
     if (fresh)
@@ -2375,19 +2375,19 @@ static void scan_root(const char *root, int fresh, int reconnected) {
             }
         }
         if (waiting)
-            notify("%s: %d add-on(s) wait for their game, which is not on this drive (see the log)", label, waiting);
+            notify("%s：%d 个附加内容正在等待对应游戏，该游戏不在此驱动器上（详见日志）", label, waiting);
     }
     if (over && (fresh || over > over_told)) {
         printf("[scan] %s: %d game(s) past the limit of %d not added\n", root, over, MAX_TITLES);
-        notify("%s: %d game(s) not added: PS4Mount handles up to %d games per drive", label, over, MAX_TITLES);
+        notify("%s：%d 个游戏未添加；PS4Mount 每个驱动器最多处理 %d 个游戏", label, over, MAX_TITLES);
     }
     over_told = over;
     if (fresh && !count)
-        notify("%s: no PS4 games found", label);
+        notify("%s：未找到 PS4 游戏", label);
     else if (fresh)
-        notify("%s: %d PS4 game(s) found, %d new or updated", label, count, pending);
+        notify("%s：找到 %d 个 PS4 游戏，其中 %d 个为新增或已更新", label, count, pending);
     else if (pending)
-        notify("%s: %d new or updated PS4 game(s)", label, pending);
+        notify("%s：%d 个新增或已更新的 PS4 游戏", label, pending);
     /* games already in the library: keep them mounted */
     for (int i = 0; i < count; i++) {
         title_t *t = &titles[i];
@@ -2404,7 +2404,7 @@ static void scan_root(const char *root, int fresh, int reconnected) {
             m->running = 0; /* closed without a klog end event */
         }
         if (mount_title(&src))
-            notify("Failed to mount %s (%s)", src.name, t->tid);
+            notify("挂载 %s（%s）失败", src.name, t->tid);
         ac_reconcile(&src);
         src_close(&src);
     }
@@ -2416,7 +2416,7 @@ static void scan_root(const char *root, int fresh, int reconnected) {
     int size = g_cfg.batch && g_cfg.batch_size > 0 ? g_cfg.batch_size : pending;
     int groups = (pending + size - 1) / size, grouped = groups > 1, done = 0, ok = 0, group = 0;
     if (grouped)
-        notify("%s: adding %d PS4 games in %d groups of up to %d", label, pending, groups, size);
+        notify("%s：正在将 %d 个 PS4 游戏分成 %d 组添加，每组最多 %d 个", label, pending, groups, size);
     int *members = malloc(sizeof(int) * (size_t)size);
     char (*ids)[10] = malloc(10 * (size_t)size);
     int *prepared = malloc(sizeof(int) * (size_t)size);
@@ -2439,7 +2439,7 @@ static void scan_root(const char *root, int fresh, int reconnected) {
             buf_t names = {0};
             for (int k = 0; k < n; k++)
                 buf_printf(&names, "%s%s", k ? ", " : "", titles[members[k]].name);
-            notify("Group %d/%d, adding %d-%d of %d: %.400s", group, groups, done + 1, done + n, pending,
+            notify("第 %d/%d 组，正在添加第 %d-%d 个，共 %d 个：%.400s", group, groups, done + 1, done + n, pending,
                    names.data ? (const char *)names.data : "");
             buf_free(&names);
         }
@@ -2451,13 +2451,13 @@ static void scan_root(const char *root, int fresh, int reconnected) {
             if (!grouped) {
                 char extra[64] = "";
                 if (t->ndlc)
-                    snprintf(extra, sizeof(extra), " + %d add-on%s", t->ndlc, t->ndlc > 1 ? "s" : "");
-                notify("Adding %d/%d: %s%s%s (%s)", done + k + 1, pending, t->name,
-                       t->has_patch ? " with update" : "", extra, t->tid);
+                    snprintf(extra, sizeof(extra), " + %d 个附加内容", t->ndlc);
+                notify("正在添加 %d/%d：%s%s%s（%s）", done + k + 1, pending, t->name,
+                       t->has_patch ? "（含更新）" : "", extra, t->tid);
             }
             if (src_open(&src, root, t->tid) || register_prepare(&src)) {
                 if (retry_failed(t->tid))
-                    notify("Failed to add %s (%s), it is tried again every few minutes", t->name, t->tid);
+                    notify("添加 %s（%s）失败，将每隔几分钟重试", t->name, t->tid);
             } else {
                 prepared[k] = 1;
                 snprintf(ids[np++], 10, "%s", t->tid);
@@ -2475,14 +2475,14 @@ static void scan_root(const char *root, int fresh, int reconnected) {
                 continue;
             if (register_finish(&src)) {
                 if (retry_failed(t->tid))
-                    notify("Failed to add %s (%s), it is tried again every few minutes", t->name, t->tid);
+                    notify("添加 %s（%s）失败，将每隔几分钟重试", t->name, t->tid);
             } else {
                 retry_clear(t->tid);
                 ok++;
                 if (!grouped && g_cfg.dlc_copy && t->ndlc)
-                    notify("%s added, its add-ons are installed next", t->name);
+                    notify("%s 已添加，接下来安装其附加内容", t->name);
                 else if (!grouped)
-                    notify("%s ready to play", t->name);
+                    notify("%s 已准备就绪，可以游玩", t->name);
             }
             src_close(&src);
         }
@@ -2494,7 +2494,7 @@ static void scan_root(const char *root, int fresh, int reconnected) {
     if (ok)
         g_scan_again = 1; /* their add-on copies start at the next pass, right away */
     if (pending > 1)
-        notify("%s: %d of %d game(s) added%s", label, ok, pending, ok == pending ? ", ready to play" : "");
+        notify("%s：已添加 %d/%d 个游戏%s", label, ok, pending, ok == pending ? "，可以游玩" : "");
 }
 
 /* Releases mounts over /user/app/<TID> of older versions, which mounted the drive
@@ -2728,7 +2728,7 @@ static void handle_klog_line(const char *line) {
             hold_path(hold, sizeof(hold), "patch", m->tid);
             rm_tree(hold);
             ac_drop_game(m->tid);
-            notify("%s removed from the library. The pkg stays on the USB drive.", m->name);
+            notify("%s 已从游戏库移除。PKG 仍保留在 USB 驱动器上。", m->name);
             m->used = 0;
         } else if (strlen(id) == 36 && g_deleting && !g_cfg.dlc_copy) {
             /* an add-on of one of our games deleted on a delete screen: keep it out until the
@@ -2782,12 +2782,12 @@ int app_stop_open(char *name, size_t cap) { return open_game_name(name, cap); }
 int app_stop(char *msg, size_t cap) {
     char name[128];
     if (open_game_name(name, sizeof(name))) {
-        snprintf(msg, cap, "Close %s before stopping PS4Mount", name);
+        snprintf(msg, cap, "请先关闭 %s，再停止 PS4Mount", name);
         printf("[panel] stop refused: %s is open\n", name);
         return -1;
     }
     g_stop = 1;
-    snprintf(msg, cap, "PS4Mount unmounts the games and stops");
+    snprintf(msg, cap, "PS4Mount 将卸载游戏并停止运行");
     return 0;
 }
 
@@ -2800,7 +2800,7 @@ static int still_mounted(const char *target) { return mounted_from(target, NULL,
 static int unmount_games(char *msg, size_t cap) {
     char name[128], target[64];
     if (open_game_name(name, sizeof(name))) {
-        snprintf(msg, cap, "Close %s before stopping PS4Mount", name);
+        snprintf(msg, cap, "请先关闭 %s，再停止 PS4Mount", name);
         return -1;
     }
     int busy = 0;
@@ -2825,7 +2825,7 @@ static int unmount_games(char *msg, size_t cap) {
     for (int i = 0; i < MAX_TITLES; i++)
         if (g_managed[i].used)
             mount_paths(g_managed[i].tid, g_managed[i].has_patch, g_managed[i].dlc_tids, g_managed[i].ndlc_tids);
-    snprintf(msg, cap, "%d game folder(s) are still in use, try again in a moment", busy);
+    snprintf(msg, cap, "仍有 %d 个游戏文件夹正在使用，请稍后重试", busy);
     return -1;
 }
 
@@ -2967,7 +2967,7 @@ int app_game_json(const char *tid, buf_t *out, char *msg, size_t cap) {
     char root[32];
     title_src_t t;
     if (find_root(tid, root, sizeof(root)) || src_open(&t, root, tid)) {
-        snprintf(msg, cap, "%s is not on any connected drive", tid);
+        snprintf(msg, cap, "%s 不在任何已连接的驱动器上", tid);
         return -1;
     }
     static update_t ups[32];
@@ -3014,24 +3014,24 @@ int app_choose_update(const char *tid, const char *rel, char *msg, size_t cap) {
                      strspn(rel + 8, "0123456789.") == strlen(rel + 8);
     if (!by_version && (strncmp(rel, "replaced/", 9) || strlen(rel) >= sizeof(g_upd_rel) || strchr(name, '/') ||
                         name[0] == '.' || strlen(name) < 5 || strcasecmp(name + strlen(name) - 4, ".pkg"))) {
-        snprintf(msg, cap, "invalid update file");
+        snprintf(msg, cap, "无效的更新文件");
         return -1;
     }
     if (find_root(tid, root, sizeof(root))) {
-        snprintf(msg, cap, "%s is not on any connected drive", tid);
+        snprintf(msg, cap, "%s 不在任何已连接的驱动器上", tid);
         return -1;
     }
     if (game_open(tid)) {
-        snprintf(msg, cap, "Close the game before changing its update");
+        snprintf(msg, cap, "请先关闭游戏，再更改其更新");
         return -1;
     }
     if (g_upd_tid[0] || g_dlc_tid[0]) {
-        snprintf(msg, cap, "Another change is being made, try again in a moment");
+        snprintf(msg, cap, "另一项更改正在进行，请稍后重试");
         return -1;
     }
     snprintf(g_upd_rel, sizeof(g_upd_rel), "%s", rel);
     snprintf(g_upd_tid, sizeof(g_upd_tid), "%s", tid);
-    snprintf(msg, cap, "Changing the update of %s: the game is added again with it", tid);
+    snprintf(msg, cap, "正在更改 %s 的更新：游戏将使用该更新重新添加", tid);
     return 0;
 }
 
@@ -3041,7 +3041,7 @@ int app_choose_dlc(const char *tid, const char *on, char *msg, size_t cap) {
     for (const char *p = on; *p;) {
         size_t len = strcspn(p, ",");
         if (len != 36 || strspn(p, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") < 36) {
-            snprintf(msg, cap, "invalid add-on: %.40s", p);
+            snprintf(msg, cap, "无效的附加内容：%.40s", p);
             return -1;
         }
         p += len;
@@ -3051,7 +3051,7 @@ int app_choose_dlc(const char *tid, const char *on, char *msg, size_t cap) {
     /* only add-ons with data use the devices a running game mounts its packages with */
     title_src_t t;
     if (find_root(tid, root, sizeof(root)) || src_open(&t, root, tid)) {
-        snprintf(msg, cap, "%s is not on any connected drive", tid);
+        snprintf(msg, cap, "%s 不在任何已连接的驱动器上", tid);
         return -1;
     }
     char *list = malloc(strlen(on) + 3);
@@ -3067,24 +3067,24 @@ int app_choose_dlc(const char *tid, const char *on, char *msg, size_t cap) {
     free(list);
     src_close(&t);
     if (data > DLC_LIMIT) {
-        snprintf(msg, cap, "At most %d add-ons with content can be on (unlock-only add-ons do not count)", DLC_LIMIT);
+        snprintf(msg, cap, "最多只能启用 %d 个含内容的附加内容（仅解锁的附加内容不计入）", DLC_LIMIT);
         return -1;
     }
     if (game_open(tid)) {
-        snprintf(msg, cap, "Close the game before changing its add-ons");
+        snprintf(msg, cap, "请先关闭游戏，再更改其附加内容");
         return -1;
     }
     if (g_upd_tid[0] || g_dlc_tid[0]) {
-        snprintf(msg, cap, "Another change is being made, try again in a moment");
+        snprintf(msg, cap, "另一项更改正在进行，请稍后重试");
         return -1;
     }
     free(g_dlc_on);
     if (!(g_dlc_on = strdup(on))) {
-        snprintf(msg, cap, "out of memory");
+        snprintf(msg, cap, "内存不足");
         return -1;
     }
     snprintf(g_dlc_tid, sizeof(g_dlc_tid), "%s", tid);
-    snprintf(msg, cap, "Changing the add-ons of %s: the game is added again with them", tid);
+    snprintf(msg, cap, "正在更改 %s 的附加内容：游戏将使用所选内容重新添加", tid);
     return 0;
 }
 
@@ -3101,7 +3101,7 @@ static void apply_update_choice(const char *tid, const char *rel) {
         /* nothing on the drive changes: the next scan uses it and adds the game again */
         write_file(wanted, rel + 8, strlen(rel + 8), 0666);
         printf("[panel] %s: update %s chosen\n", tid, rel + 8);
-        notify("%s: update changed, adding the game again", tid);
+        notify("%s：更新已更改，正在重新添加游戏", tid);
         return;
     }
     unlink(wanted);
@@ -3114,11 +3114,11 @@ static void apply_update_choice(const char *tid, const char *rel) {
     int had = exists(cur), have_cur = !origin_find(game, "patch.pkg", was_cur, sizeof(was_cur)),
         have_new = !origin_find(game, rel, was_new, sizeof(was_new));
     if (had && rename(cur, old)) {
-        notify("Could not change the update of %s: %s", tid, strerror(errno));
+        notify("无法更改 %s 的更新：%s", tid, strerror(errno));
         return;
     }
     if (rename(from, cur)) {
-        notify("Could not change the update of %s: %s", tid, strerror(errno));
+        notify("无法更改 %s 的更新：%s", tid, strerror(errno));
         if (had)
             rename(old, cur);
         return;
@@ -3128,7 +3128,7 @@ static void apply_update_choice(const char *tid, const char *rel) {
     /* without a record, the last one for patch.pkg would name the update kept aside */
     origin_add(game, "patch.pkg", have_new ? was_new : rel + 9);
     printf("[panel] %s: update %s now in use, %s kept as %s\n", tid, rel, had ? "patch.pkg" : "none", aside);
-    notify("%s: update changed, adding the game again", tid);
+    notify("%s：更新已更改，正在重新添加游戏", tid);
 }
 
 /* The add-ons not in on are turned off (written to <TID>.dlcoff). */
@@ -3152,7 +3152,7 @@ static void apply_dlc_choice(const char *tid, const char *on) {
         snprintf(path, sizeof(path), STATE_DIR "/%s.dlcoff", tid);
         write_file(path, off.data ? (const char *)off.data : "", off.len, 0666);
         printf("[panel] %s: add-ons changed, %zu bytes of turned-off ids\n", tid, off.len);
-        notify("%s: add-ons changed, adding the game again", tid);
+        notify("%s：附加内容已更改，正在重新添加游戏", tid);
     }
     free(list);
     buf_free(&off);
@@ -3172,7 +3172,7 @@ static int launch_now(const char *tid, char *msg, size_t cap) {
     } param = {0};
     int user = -1, rc = sceUserServiceGetForegroundUser(&user);
     if (rc || user <= 0) {
-        snprintf(msg, cap, "No user is signed in (0x%08x)", rc);
+        snprintf(msg, cap, "没有用户登录（0x%08x）", rc);
         return -1;
     }
     param.size = sizeof(param);
@@ -3181,10 +3181,10 @@ static int launch_now(const char *tid, char *msg, size_t cap) {
     rc = sceSystemServiceLaunchApp(tid, argv, &param);
     printf("[panel] launch %s: 0x%08x\n", tid, rc);
     if (rc < 0) {
-        snprintf(msg, cap, "The game could not be started (0x%08x)", rc);
+        snprintf(msg, cap, "无法启动游戏（0x%08x）", rc);
         return -1;
     }
-    snprintf(msg, cap, "Starting %s", tid);
+    snprintf(msg, cap, "正在启动 %s", tid);
     return 0;
 }
 
@@ -3195,7 +3195,7 @@ int app_launch(const char *tid, int force, char *msg, size_t cap) {
     char target[64];
     snprintf(target, sizeof(target), "/user/app/%s", tid);
     if (!db_is_registered(tid) || !mounted_from(target, NULL, 0)) {
-        snprintf(msg, cap, "%s is not ready to play", tid);
+        snprintf(msg, cap, "%s 尚未准备就绪，无法游玩", tid);
         return -1;
     }
     uint32_t ids[8];
@@ -3204,7 +3204,7 @@ int app_launch(const char *tid, int force, char *msg, size_t cap) {
     if (!n)
         return launch_now(tid, msg, cap);
     if (!strcmp(tids[0], tid)) {
-        snprintf(msg, cap, "%s is already open", tid);
+        snprintf(msg, cap, "%s 已经打开", tid);
         return -1;
     }
     managed_t *m = managed_by(tids[0], NULL);
@@ -3213,19 +3213,19 @@ int app_launch(const char *tid, int force, char *msg, size_t cap) {
         return 1;
     }
     if (g_launch_tid[0]) {
-        snprintf(msg, cap, "Another game is being started, try again in a moment");
+        snprintf(msg, cap, "另一款游戏正在启动，请稍后重试");
         return -1;
     }
     snprintf(g_launch_tid, sizeof(g_launch_tid), "%s", tid);
-    snprintf(msg, cap, "Closing %s, then starting %s", m ? m->name : tids[0], tid);
+    snprintf(msg, cap, "正在关闭 %s，然后启动 %s", m ? m->name : tids[0], tid);
     return 0;
 }
 
 /* The deferred start: closes the open game and waits until the system let go of its files. */
 static void launch_after_close(const char *tid) {
     char msg[128];
-    if (close_open_games("to start another game")) {
-        notify("The open game did not close; %s was not started", tid);
+    if (close_open_games("以启动另一款游戏")) {
+        notify("当前游戏未能关闭；%s 未启动", tid);
         return;
     }
     if (launch_now(tid, msg, sizeof(msg)))
@@ -3333,14 +3333,14 @@ int app_icon(const char *tid, buf_t *out) {
 int app_add(const char *tid, char *msg, size_t cap) {
     char rm[64], root[32];
     if (find_root(tid, root, sizeof(root))) {
-        snprintf(msg, cap, "%s is not on any connected USB drive", tid);
+        snprintf(msg, cap, "%s 不在任何已连接的 USB 驱动器上", tid);
         return -1;
     }
     snprintf(rm, sizeof(rm), STATE_DIR "/%s.removed", tid);
     unlink(rm);
     clear_removed_dlc();
     g_next_scan = 0;
-    snprintf(msg, cap, "Adding %s to the library", tid);
+    snprintf(msg, cap, "正在将 %s 添加到游戏库", tid);
     return 0;
 }
 
@@ -3386,7 +3386,7 @@ int app_remove(const char *tid, char *msg, size_t cap) {
     managed_t *m = managed_by(tid, NULL);
     if ((m && m->running) || title_running(tid)) {
         printf("[web] remove %s refused: game running\n", tid);
-        snprintf(msg, cap, "Close the game before removing it");
+        snprintf(msg, cap, "请先关闭游戏，再将其移除");
         return -1;
     }
     if (m)
@@ -3398,7 +3398,7 @@ int app_remove(const char *tid, char *msg, size_t cap) {
     snprintf(b, sizeof(b), "/user/patch/%s", tid);
     if (mounted_from(a, NULL, 0) || mounted_from(b, NULL, 0)) {
         /* never let the system uninstall run while the USB folder is reachable */
-        snprintf(msg, cap, "Could not unmount %s; nothing was removed", tid);
+        snprintf(msg, cap, "无法卸载 %s；未移除任何内容", tid);
         return -1;
     }
     char path[64];
@@ -3413,9 +3413,9 @@ int app_remove(const char *tid, char *msg, size_t cap) {
         ac_drop_game(tid);
     printf("[web] remove %s: uninstall=0x%08x\n", tid, rc);
     if (rc == -2)
-        snprintf(msg, cap, "The system did not finish removing %s yet; try again in a moment", tid);
+        snprintf(msg, cap, "系统尚未完成移除 %s；请稍后重试", tid);
     else
-        snprintf(msg, cap, rc ? "Failed to remove %s (0x%08x)" : "%s removed from the library. The pkg stays on the USB drive.",
+        snprintf(msg, cap, rc ? "移除 %s 失败（0x%08x）" : "%s 已从游戏库移除。PKG 仍保留在 USB 驱动器上。",
                  tid, rc);
     return rc ? -1 : 0;
 }
@@ -3428,7 +3428,7 @@ static void readd_title(const char *tid) {
     if (g_nreadd_done < MAX_TITLES)
         snprintf(g_readd_done[g_nreadd_done++], 10, "%s", tid);
     pump_events(5000); /* let the system finish the refused launch */
-    notify("%s did not start (system file disagree): adding it to the library again", name);
+    notify("%s 未能启动（system file disagree）：正在重新添加到游戏库", name);
     int rc = app_remove(tid, msg, sizeof(msg));
     printf("[reg] %s: removed to add it again: %s\n", tid, msg);
     if (!rc)
@@ -3653,7 +3653,7 @@ static int close_open_games(const char *why) {
         return 0;
     for (int i = 0; i < n && i < 8; i++) {
         managed_t *m = managed_by(tids[i], NULL);
-        notify("Closing %s %s", m ? m->name : tids[i], why);
+        notify("正在关闭 %s（%s）", m ? m->name : tids[i], why);
         int rc = sceSystemServiceKillApp(ids[i], -1, 0, 0);
         printf("[close] %s (app 0x%08x): 0x%08x\n", tids[i], ids[i], rc);
     }
@@ -3766,18 +3766,18 @@ static void run_restore(char (*only)[10], int nonly) {
     static restore_item_t items[MAX_TITLES];
     int n = restore_collect(only, nonly, items, MAX_TITLES), moved = 0, failed = 0, done = 0, kept = 0;
     if (!n) {
-        notify("No PS4Mount games to move back");
+        notify("没有可移回的 PS4Mount 游戏");
         return;
     }
-    if (close_open_games("to move pkgs back")) {
-        notify("The open game did not close; no pkgs were moved back");
+    if (close_open_games("以将 PKG 移回原始位置")) {
+        notify("当前游戏未能关闭；未移回任何 PKG");
         return;
     }
     int size = g_cfg.restore_batch;
     if (n == 1)
-        notify("Moving the pkgs of %s back...", items[0].name);
+        notify("正在将 %s 的 PKG 移回原始位置……", items[0].name);
     else
-        notify("Moving the pkgs of %d game(s) back to where they came from, %d at a time...", n, size);
+        notify("正在将 %d 个游戏的 PKG 移回原始位置，每次处理 %d 个……", n, size);
     for (int i = 0; i < n; i += size) {
         if (i)
             wait_db_quiet(BATCH_QUIET, 120);
@@ -3812,22 +3812,22 @@ static void run_restore(char (*only)[10], int nonly) {
     clear_removed_dlc();
     g_next_scan = 0;
     if (n == 1 && done)
-        notify("%s: %d pkg file(s) moved back%s", items[0].name, moved,
-               failed ? ", some could not be moved (see the log)" : "");
+        notify("%s：已移回 %d 个 PKG 文件%s", items[0].name, moved,
+               failed ? "，部分文件无法移动（详见日志）" : "");
     else if (n > 1)
-        notify("%d pkg file(s) of %d game(s) moved back%s%s", moved, done,
-               failed ? ", some could not be moved (see the log)" : "",
-               kept ? ", some games could not leave the library (see the log)" : "");
+        notify("已移回 %d 个游戏的 %d 个 PKG 文件%s%s", done, moved,
+               failed ? "，部分文件无法移动（详见日志）" : "",
+               kept ? "，部分游戏无法从游戏库移除（详见日志）" : "");
 }
 
 int app_restore(const char *tids, char *msg, size_t cap) {
     if (g_restore_all || g_restore_n) {
-        snprintf(msg, cap, "Already moving pkgs back, wait for it to finish");
+        snprintf(msg, cap, "正在移回 PKG，请等待操作完成");
         return -1;
     }
     if (!tids) {
         g_restore_all = 1;
-        snprintf(msg, cap, "Closing the open game and moving the pkgs of all games back to where they came from");
+        snprintf(msg, cap, "正在关闭当前游戏，并将所有游戏的 PKG 移回原始位置");
         return 0;
     }
     int n = 0;
@@ -3835,12 +3835,12 @@ int app_restore(const char *tids, char *msg, size_t cap) {
         size_t len = strcspn(p, ",");
         char tid[10], root[32];
         if (len != 9 || strncmp(p, "CUSA", 4) || strspn(p + 4, "0123456789") < 5) {
-            snprintf(msg, cap, "invalid title id: %.20s", p);
+            snprintf(msg, cap, "无效的游戏标题 ID：%.20s", p);
             return -1;
         }
         snprintf(tid, sizeof(tid), "%.9s", p);
         if (find_root(tid, root, sizeof(root))) {
-            snprintf(msg, cap, "%s is not on any connected drive", tid);
+            snprintf(msg, cap, "%s 不在任何已连接的驱动器上", tid);
             return -1;
         }
         int dup = 0;
@@ -3853,15 +3853,15 @@ int app_restore(const char *tids, char *msg, size_t cap) {
             p++;
     }
     if (!n) {
-        snprintf(msg, cap, "No games selected");
+        snprintf(msg, cap, "未选择游戏");
         return -1;
     }
     g_restore_n = n;
     if (n == 1)
-        snprintf(msg, cap, "Closing the open game and moving the pkgs of %s back to where they came from",
+        snprintf(msg, cap, "正在关闭当前游戏，并将 %s 的 PKG 移回原始位置",
                  g_restore_tids[0]);
     else
-        snprintf(msg, cap, "Closing the open game and moving the pkgs of %d games back, %d at a time", n,
+        snprintf(msg, cap, "正在关闭当前游戏，并移回 %d 个游戏的 PKG，每次处理 %d 个", n,
                  g_cfg.restore_batch);
     return 0;
 }
@@ -3878,20 +3878,20 @@ static int clean_scan_path(const char *in, char *out, size_t n, char *why, size_
     while (l && (out[l - 1] == ' ' || out[l - 1] == '/' || out[l - 1] == '\r'))
         out[--l] = 0;
     if (l >= 120) {
-        snprintf(why, wn, "folder name too long: %.40s...", out);
+        snprintf(why, wn, "文件夹名称过长：%.40s……", out);
         return -1;
     }
     if (strchr(out, '\\') || strchr(out, ':') || strstr(out, "//")) {
-        snprintf(why, wn, "invalid folder: %s", out);
+        snprintf(why, wn, "无效的文件夹：%s", out);
         return -1;
     }
     for (const char *c = out; *c; c = strchr(c, '/') ? strchr(c, '/') + 1 : c + strlen(c))
         if (!strncmp(c, "..", 2) && (c[2] == '/' || !c[2])) {
-            snprintf(why, wn, "folders outside the drive are not allowed: %s", out);
+            snprintf(why, wn, "不允许使用驱动器之外的文件夹：%s", out);
             return -1;
         }
     if (!strncasecmp(out, "ps4", 3) && (!out[3] || out[3] == '/')) {
-        snprintf(why, wn, "the ps4 folder is always searched; it does not need to be listed");
+        snprintf(why, wn, "ps4 文件夹始终会被扫描，无需列出");
         return -1;
     }
     return 0;
@@ -3945,7 +3945,7 @@ static void config_load(void) {
     printf("[config] batch=%d batch_size=%d dlc=%d restore_batch=%d folders=%d\n", g_cfg.batch, g_cfg.batch_size,
            g_cfg.dlc, g_cfg.restore_batch, g_cfg.npaths);
     if (over)
-        notify("Settings: %d folder(s) ignored, PS4Mount searches at most %d folders", over, MAX_SCAN_PATHS);
+        notify("设置：已忽略 %d 个文件夹；PS4Mount 最多扫描 %d 个文件夹", over, MAX_SCAN_PATHS);
 }
 
 void app_config_json(buf_t *out) {
@@ -4006,7 +4006,7 @@ int app_config_set(const char *body, char *msg, size_t cap) {
                 for (char *line = strtok(value, "\n"); line; line = strtok(NULL, "\n")) {
                     char path[128];
                     if (clean_scan_path(line, path, sizeof(path), why, sizeof(why))) {
-                        snprintf(msg, cap, "Not saved: %s", why);
+                        snprintf(msg, cap, "未保存：%s", why);
                         return -1;
                     }
                     int dup = 0;
@@ -4015,7 +4015,7 @@ int app_config_set(const char *body, char *msg, size_t cap) {
                     if (dup)
                         continue;
                     if (c.npaths == MAX_SCAN_PATHS) {
-                        snprintf(msg, cap, "Not saved: at most %d folders", MAX_SCAN_PATHS);
+                        snprintf(msg, cap, "未保存：最多可设置 %d 个文件夹", MAX_SCAN_PATHS);
                         return -1;
                     }
                     snprintf(c.paths[c.npaths++], sizeof(c.paths[0]), "%s", path);
@@ -4025,16 +4025,16 @@ int app_config_set(const char *body, char *msg, size_t cap) {
         p = amp ? amp + 1 : NULL;
     }
     if (c.batch_size < 1 || c.batch_size > 50) {
-        snprintf(msg, cap, "Not saved: games per group must be between 1 and 50");
+        snprintf(msg, cap, "未保存：每组游戏数量必须为 1 至 50");
         return -1;
     }
     if (c.restore_batch < 1 || c.restore_batch > MAX_RESTORE_BATCH) {
-        snprintf(msg, cap, "Not saved: games per group when moving back must be a number from 1 to %d",
+        snprintf(msg, cap, "未保存：移回游戏时每组数量必须为 1 至 %d",
                  MAX_RESTORE_BATCH);
         return -1;
     }
     if (!c.npaths) {
-        snprintf(msg, cap, "Not saved: add at least one folder (/ is the drive root)");
+        snprintf(msg, cap, "未保存：请至少添加一个文件夹（/ 表示驱动器根目录）");
         return -1;
     }
     if (g_cfg.dlc_copy && !c.dlc_copy)
@@ -4044,7 +4044,7 @@ int app_config_set(const char *body, char *msg, size_t cap) {
     printf("[config] saved: batch=%d batch_size=%d dlc=%d restore_batch=%d folders=%d\n", c.batch, c.batch_size, c.dlc,
            c.restore_batch, c.npaths);
     g_next_scan = 0;
-    snprintf(msg, cap, "Settings saved");
+    snprintf(msg, cap, "设置已保存");
     return 0;
 }
 
@@ -4059,7 +4059,7 @@ static const char k_panel_param[] =
     "    \"localizedParameters\": {\n"
     "        \"defaultLanguage\": \"en-US\",\n"
     "        \"en-US\": {\n"
-    "            \"titleName\": \"PS4Mount\"\n"
+    "            \"titleName\": \"PS4Mount 中文版\"\n"
     "        }\n"
     "    }\n"
     "}\n";
@@ -4098,7 +4098,7 @@ static void install_panel_shortcut(void) {
     rc = register_call(PANEL_ID);
     printf("[panel] shortcut install rc=0x%08x\n", rc);
     if (!rc)
-        notify("PS4Mount added to the Media tab");
+        notify("PS4Mount 已添加到媒体标签页");
 }
 
 static int single_instance(void) {
@@ -4235,15 +4235,15 @@ int main(void) {
     local_ip(ip, sizeof(ip));
     if (g_reg_mode == REG_ALL) {
         if (g_web >= 0)
-            notify(VERSION " running. Panel in the Media tab or http://%s:8770", ip);
+            notify(VERSION " 正在运行。面板位于媒体标签页，或访问 http://%s:8770", ip);
         else
-            notify(VERSION " running (panel unavailable)");
+            notify(VERSION " 正在运行（面板不可用）");
     } else if (g_reg_mode == REG_TITLEDIR)
-        notify(VERSION " running (firmware %s: games are added one at a time). Panel in the Media tab or "
+        notify(VERSION " 正在运行（固件 %s：游戏将逐个添加）。面板位于媒体标签页，或访问 "
                        "http://%s:8770",
                g_fw_text, ip);
     else
-        notify(VERSION ": firmware %s is not supported yet. To protect the system database, no games are added.",
+        notify(VERSION "：暂不支持固件 %s。为保护系统数据库，不会添加游戏。",
                g_fw_text);
     unlink(STATE_DIR "/stop");
     for (;;) {
@@ -4253,17 +4253,17 @@ int main(void) {
             g_stop = 0;
             if (unmount_games(msg, sizeof(msg))) {
                 printf("[main] not stopped: %s\n", msg);
-                notify(VERSION " not stopped: %s", msg);
+                notify(VERSION " 未能停止：%s", msg);
                 continue;
             }
-            notify(VERSION " stopped: the games are unmounted");
+            notify(VERSION " 已停止：游戏已卸载");
             return 0;
         }
         if (!still_listening(lock)) {
             /* lost in rest mode: take it again, or stop if another PS4Mount has it now */
             close(lock);
             if ((lock = single_instance()) < 0) {
-                notify(VERSION " stopped: another PS4Mount is running");
+                notify(VERSION " 已停止：另一个 PS4Mount 正在运行");
                 return 0;
             }
             printf("[main] instance lock opened again\n");
@@ -4314,7 +4314,7 @@ int main(void) {
             if (g_reg_mode != REG_NONE)
                 scan_all();
             else if (g_manual_scan)
-                notify("Firmware %s is not supported yet: no games are added", g_fw_text);
+                notify("暂不支持固件 %s：不会添加游戏", g_fw_text);
             g_manual_scan = 0;
             g_next_scan = time(NULL) + (g_scan_again ? 0 : SCAN_SECONDS);
             g_scan_again = 0;
