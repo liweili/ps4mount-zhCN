@@ -87,7 +87,7 @@ int main(void) {
     const char *r;
     printf("pages\n");
     r = ask("GET / HTTP/1.1\r\n\r\n");
-    CHECK(status(r, "200") && strstr(r, "text/html") && strstr(r, "<title>PS4Mount</title>"));
+    CHECK(status(r, "200") && strstr(r, "text/html") && strstr(r, "<title>PS4Mount 中文版</title>"));
     CHECK(strstr(r, "location.replace('/legacy')") != NULL);
     r = ask("GET /legacy HTTP/1.1\r\n\r\n");
     CHECK(status(r, "200") && strstr(r, "id=\"v-pick\"") && !strstr(r, "</dialog>"));
@@ -243,7 +243,7 @@ int main(void) {
 
     printf("answers are valid JSON strings\n");
     r = post("/api/rescan", "");
-    CHECK(strstr(r, "\"message\":\"done \\\"rescan\\\"\"") != NULL || strstr(r, "Scanning") != NULL);
+    CHECK(strstr(r, "\"message\":\"done \\\"rescan\\\"\"") != NULL || strstr(r, "正在扫描") != NULL);
     r = post("/api/mount?title_id=CUSA00001", "");
     CHECK(strstr(r, "\"message\":\"done \\\"add\\\"\"") != NULL);
 
